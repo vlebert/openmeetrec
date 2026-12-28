@@ -6,6 +6,17 @@ version.
 
 ## [Unreleased]
 
+### Added
+
+- **Voxtral Mini Transcribe 3.1 (`voxtral-mini-transcribe-3-1`) added and set as the default Mistral model.** Public preview (2026-12-21): diarization across 54 languages. Measured 2026-12-28: a 1 h 29 recording passes in one request (99.9% covered, split server-side, 6 speakers) and the chunked path with diarization completes 32/32 chunks — same send limits as Voxtral 3 (1 h 30 single-request cap).
+
+### Changed
+
+- **Voxtral 3 single-request cap raised from 45 minutes to 1 h 30**, like Transcribe 2. Mistral now
+  splits long audio server-side: a 1 h 29 recording is transcribed in full in one request on both
+  `voxtral-mini-transcribe-3` and `voxtral-small-transcribe-3`, with speaker identities kept across
+  the whole meeting. Recordings between 45 min and 1 h 30 no longer fall back to chunks.
+
 ## [0.11.0] - 2026-11-19
 
 ### Added

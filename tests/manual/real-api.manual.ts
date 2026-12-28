@@ -123,7 +123,7 @@ describe.skipIf(!canRun)('validation réelle', () => {
         // ce script ne valide que la transcription.
         ...DEFAULT_CONFIG,
         provider: provider === 'custom' ? 'custom' : provider,
-        model: model ?? (provider === 'openai' ? 'whisper-1' : 'voxtral-mini-transcribe-3'),
+        model: model ?? (provider === 'openai' ? 'whisper-1' : 'voxtral-mini-transcribe-3-1'),
         apiKeys: { [provider]: apiKey! },
         diarize,
         downloadAudio: false,

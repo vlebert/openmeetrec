@@ -36,24 +36,28 @@ export interface TranscriptionLimits {
 const MB = 1024 * 1024;
 
 /**
- * Voxtral 3 (Mini et Small Transcribe 3). MESURÉ (2026-10-22) :
+ * Voxtral 3 (Mini et Small Transcribe 3).
  *
- * - fenêtre de 65 536 tokens **sortie comprise** : 12,5 tokens par seconde
- *   d'audio + ~5 tokens par seconde de texte transcrit (diarization incluse) ;
+ * MESURÉ (2026-10-22) — fenêtre de 65 536 tokens **sortie comprise** (12,5
+ * tokens par seconde d'audio + ~5 par seconde de texte transcrit) :
  * - 1 h 29 refusé d'emblée (`Prompt 67130 > 65536 maximum context length`,
  *   HTTP 400 → repli en chunks) ;
- * - 1 h 25 **accepté mais tronqué en silence** : la transcription s'arrête à
- *   5 min 18, `total_tokens` vaut 65 536 pile, `finish_reason` vaut `null`
- *   comme sur une réponse complète ;
- * - 45 min couverts à 100 % sur les deux modèles, 47,5k tokens consommés.
+ * - 1 h 25 **accepté mais tronqué en silence** à 5 min 18 : `total_tokens`
+ *   vaut 65 536 pile, `finish_reason` vaut `null` comme sur une réponse
+ *   complète ;
+ * - 45 min couverts à 100 % sur les deux modèles. D'où un plafond à 45 min.
  *
- * Le plafond réel dépend donc du débit de parole (~62 min sur l'enregistrement
- * mesuré). 45 min laissent ~×2 de marge sur la sortie, pour une réunion plus
- * dense que celle mesurée. Au-delà, chunks : on y perd la cohérence des
- * speakers sur toute la réunion, pas du texte.
+ * MESURÉ (2026-12-03) — l'API a changé : le même webm de 1 h 29 passe en une
+ * requête sur **les deux modèles**, couvert à 99,9 %, 5 speakers stables sur
+ * toute la durée. L'audio est découpé **côté serveur** (`request_count: 3`) et
+ * n'est plus compté dans le prompt (`prompt_tokens: 15`, `total_tokens` ≈ 26k).
+ * Plafond aligné sur Transcribe 2 : 1 h 30, la plus longue durée vérifiée.
+ *
+ * `contextTokens` est conservé pour le contrôle de troncature de
+ * `providers/mistral.ts`, désormais inactif en pratique (cf. ce fichier).
  */
 const VOXTRAL_3: TranscriptionLimits = {
-  maxSingleRequestSeconds: 45 * 60,
+  maxSingleRequestSeconds: 90 * 60,
   maxSingleRequestBytes: 500 * MB,
   contextTokens: 65_536,
 };
@@ -90,6 +94,13 @@ const PROVIDER_LIMITS: Partial<Record<Exclude<ProviderId, 'mock'>, ProviderLimit
       maxSingleRequestBytes: 500 * MB,
     },
     byModel: {
+      // Voxtral 3.1 (public preview, 2026-12-21) — MESURÉ (2026-12-28) : le webm de
+      // 1 h 29 passe en une requête, couvert à 99,9 %, découpé côté serveur
+      // (`request_count: 3`, audio hors `prompt_tokens`, `total_tokens` ≈ 26k) :
+      // même comportement que Voxtral 3, d'où les mêmes limites. Plafond 1 h 30 =
+      // plus longue durée vérifiée ; 500 Mo gardés bien que la doc annonce 2 Go.
+      // Chemin chunkgé validé le même jour (32/32 chunks, diarization).
+      'voxtral-mini-transcribe-3-1': VOXTRAL_3,
       'voxtral-mini-transcribe-3': VOXTRAL_3,
       'voxtral-mini-transcribe-3-0': VOXTRAL_3,
       'voxtral-small-transcribe-3': VOXTRAL_3,

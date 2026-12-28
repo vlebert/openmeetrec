@@ -151,13 +151,14 @@ must print `N/A`, and `xxd -l 48 file` must show a `Segment` of unknown size
 These probes are where `src/providers/limits.ts` gets its numbers, which in turn decide
 per provider and model whether a recording is sent in one request or chunked. Provider
 documentation is not reliable enough on its own — Mistral's "known limitations" page
-claims 60 minutes while its Transcribe 2 page claims 3 hours. Measured on 2026-09-08 and
-2026-10-22:
+claims 60 minutes while its Transcribe 2 page claims 3 hours. Measured on 2026-09-08,
+2026-10-22, 2026-12-03 and 2026-12-28:
 
 | Provider / model | Result |
 |---|---|
 | `mistral` / `voxtral-mini-2602` (alias `voxtral-mini-latest`) | 1 h 29 min accepted in one request, 99.9% covered, no silent truncation. Speaker IDs come back as `speaker_N` strings |
-| `mistral` / `voxtral-mini-transcribe-3`, `voxtral-small-transcribe-3` | 65,536-token context window **that includes the output**: 12.5 tokens per second of audio plus ~5 per second of transcript. 1 h 29 refused upfront (`HTTP 400 — Prompt 67130 > 65536 maximum context length`); 1 h 25 **accepted but silently truncated** after 5 min 18 (`total_tokens` = 65536, `finish_reason` null as on a complete response); 45 min covered 100%. Capped at 45 min, and a response that fills the window is rejected and re-run in chunks. Segments may have zero duration |
+| `mistral` / `voxtral-mini-transcribe-3`, `voxtral-small-transcribe-3` | **2026-12-03**: 1 h 29 accepted in one request on both models, 99.9% covered, speaker IDs stable over the whole meeting. Long audio is now split server-side (`usage.request_count: 3`, audio no longer counted in `prompt_tokens`). Capped at 1 h 30 like Transcribe 2. **2026-10-22** (earlier API behaviour): 65,536-token context window including the output; 1 h 29 refused upfront (`HTTP 400 — Prompt 67130 > 65536`), 1 h 25 accepted but silently truncated after 5 min 18 (`total_tokens` = 65536, `finish_reason` null) — a response that fills the window is still rejected and re-run in chunks. Segments may have zero duration |
+| `mistral` / `voxtral-mini-transcribe-3-1` | **2026-12-28**: 1 h 29 accepted in one request, 99.9% covered, split server-side (`usage.request_count: 3`, audio not counted in `prompt_tokens`, `total_tokens` ≈ 26k — the 64K-token truncation guard stays inactive), 6 speakers, 44.6× realtime. Chunked path with diarization: 32/32 chunks OK. Capped at 1 h 30 like Voxtral 3 (longest verified duration); docs announce 2 GB, we keep 500 MB |
 | `openai` / `whisper-1` | 17 s accepted; 37 MiB refused with `HTTP 413 — Maximum content size limit (26214400) exceeded`, i.e. exactly 25 MiB of multipart body |
 
 ## Design choices

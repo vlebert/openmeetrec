@@ -18,5 +18,8 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/manual/**/*.manual.ts'],
     testTimeout: 10 * 60 * 1000,
+    // Une sonde n'a d'intérêt que pour ce qu'elle affiche (verdict, usage…) :
+    // le reporter par défaut masque la console des tests qui passent.
+    reporters: ['verbose'],
   },
 });

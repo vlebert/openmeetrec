@@ -432,9 +432,10 @@ avertissement sur les doublons possibles aux frontières de chunks (F-TR-07).
 ### 5.3 Modèles & endpoint
 
 - Presets (renvoient des segments) : `voxtral-mini-transcribe-3` (défaut), `voxtral-small-transcribe-3`,
-  `voxtral-mini-latest` (Transcribe 2) (Mistral), `whisper-1` (OpenAI). Voxtral 3 compte la sortie dans sa
-  fenêtre de 65 536 tokens : requête unique plafonnée à 45 min, et une réponse qui remplit la fenêtre
-  (tronquée sans erreur) est rejetée par `MistralProvider` pour repasser en chunks.
+  `voxtral-mini-latest` (Transcribe 2) (Mistral), `whisper-1` (OpenAI). Requête unique plafonnée à 1 h 30
+  sur tous les modèles Mistral (plus longue durée vérifiée ; Voxtral 3 découpe désormais l'audio long côté
+  serveur). Une réponse Voxtral 3 qui remplit la fenêtre de 65 536 tokens (troncature silencieuse observée
+  en octobre 2026) reste rejetée par `MistralProvider` pour repasser en chunks.
 - `gpt-4o-transcribe` ne supporte pas `verbose_json` : non proposé en preset, accessible via le champ
   custom avec l'avertissement F-TR-07.
 - Champs custom : `endpoint` + `model`.

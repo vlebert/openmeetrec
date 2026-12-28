@@ -22,11 +22,18 @@ export class MistralProvider extends HttpTranscriptionProvider {
   }
 
   /**
-   * Voxtral 3 compte la sortie dans sa fenêtre de contexte : un audio trop long
-   * pour sa transcription est accepté puis coupé net, en HTTP 200, sans erreur
-   * ni `finish_reason` distinctif. Seul `usage.total_tokens` qui atteint la
-   * fenêtre le trahit. L'erreur levée fait repasser une requête unique en
-   * chunks (`shouldFallBackToChunks`) au lieu d'exporter une réunion amputée.
+   * Voxtral 3 comptait la sortie dans sa fenêtre de contexte : en octobre 2026,
+   * un audio trop long pour sa transcription était accepté puis coupé net, en
+   * HTTP 200, sans erreur ni `finish_reason` distinctif. Seul
+   * `usage.total_tokens` qui atteignait la fenêtre le trahissait. L'erreur levée
+   * fait repasser une requête unique en chunks (`shouldFallBackToChunks`) au
+   * lieu d'exporter une réunion amputée.
+   *
+   * Inactif en pratique depuis que l'API découpe l'audio côté serveur (cf.
+   * `limits.ts`) : `total_tokens` additionne alors les sous-requêtes, sans
+   * l'audio (≈ 26k pour 1 h 29). Gardé comme garde-fou gratuit tant que le
+   * plafond reste à 1 h 30. Au-delà de ~3 h 30, ce total dépasserait la fenêtre
+   * sur une réponse **complète** : à retirer avant de relever le plafond.
    */
   protected override checkPayload(payload: unknown, opts: TranscribeOpts): void {
     const window = getLimits(this.id, opts.model).contextTokens;

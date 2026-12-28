@@ -79,7 +79,7 @@ describe.skipIf(!canRun)('transcription en une seule requête', () => {
       const config: Config = {
         ...DEFAULT_CONFIG,
         provider: provider === 'custom' ? 'custom' : provider,
-        model: model ?? (provider === 'openai' ? 'whisper-1' : 'voxtral-mini-transcribe-3'),
+        model: model ?? (provider === 'openai' ? 'whisper-1' : 'voxtral-mini-transcribe-3-1'),
         apiKeys: { [provider]: apiKey! },
         diarize,
         downloadAudio: false,
@@ -96,6 +96,22 @@ describe.skipIf(!canRun)('transcription en une seule requête', () => {
       const transcriber = createProvider(config);
 
       const blob = new Blob([await readFile(audioPath!)], { type: 'audio/webm' });
+      // `usage` dit où on en est de la fenêtre de contexte (Voxtral 3 y compte la
+      // sortie), mais le provider ne le remonte pas. On le lit sur une copie de
+      // la réponse plutôt que d'ajouter au code de production un champ qui ne
+      // sert qu'à cette sonde.
+      let usage: Promise<unknown> = Promise.resolve(undefined);
+      const realFetch = globalThis.fetch;
+      globalThis.fetch = async (...args: Parameters<typeof fetch>) => {
+        const response = await realFetch(...args);
+        usage = response
+          .clone()
+          .json()
+          .then((body: { usage?: unknown }) => body?.usage)
+          .catch(() => undefined);
+        return response;
+      };
+
       const startedAt = Date.now();
 
       let result;
@@ -111,6 +127,9 @@ describe.skipIf(!canRun)('transcription en une seule requête', () => {
         const elapsed = (Date.now() - startedAt) / 1000;
         console.log(`\nVERDICT : REFUSÉ après ${elapsed.toFixed(1)} s\n${String(error)}\n`);
         throw error;
+      } finally {
+        globalThis.fetch = realFetch;
+        console.log(`usage    : ${JSON.stringify(await usage) ?? 'absent'}`);
       }
 
       const elapsed = (Date.now() - startedAt) / 1000;
